@@ -229,8 +229,8 @@ impl Reader {
 
     fn table(&mut self, t: Node) {
         let mut grid = Grid::default();
-        let mut i = 0;
-        for r in t.find_all("table-row").filter(|r| r.ancestors().skip(1).find(|a| a.has_tag_name_local("table")) == Some(t)) {
+        let rows = t.find_all("table-row").filter(|r| r.ancestors().skip(1).find(|a| a.has_tag_name_local("table")) == Some(t));
+        for (i, r) in rows.enumerate() {
             grid.row(i);
             for c in r.children().filter(|c| c.has_tag_name_local("table-cell")) {
                 let num = |a: &str| c.attr(a).and_then(|v| v.parse::<usize>().ok()).unwrap_or(1);
@@ -240,7 +240,6 @@ impl Reader {
                     grid.put(i, text.clone(), num("number-columns-spanned"), num("number-rows-spanned"));
                 }
             }
-            i += 1;
         }
         self.doc.push(Block::Table(grid.rows()));
     }

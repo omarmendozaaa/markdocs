@@ -132,8 +132,9 @@ pub fn read_csv(bytes: &[u8]) -> Result<Doc, Error> {
     let src = text::decode(bytes, None);
     let src = src.trim_start_matches('\u{FEFF}');
     // El separador bueno es el que da más columnas de forma constante.
-    let best = [b',', b';', b'\t', b'|']
-        .into_iter()
+    let best = b",;\t|"
+        .iter()
+        .copied()
         .max_by_key(|d| {
             let widths: Vec<usize> = records(src, *d).take(50).map(|r| r.len()).collect();
             let first = widths.first().copied().unwrap_or(0);

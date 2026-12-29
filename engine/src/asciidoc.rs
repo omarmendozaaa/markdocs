@@ -156,13 +156,14 @@ fn markup(t: &str) -> String {
             }
             continue;
         }
-        if c[i] == '*' && boundary(i.checked_sub(1).and_then(|p| c.get(p))) && c.get(i + 1).is_some_and(|x| !x.is_whitespace() && *x != '*')
+        if c[i] == '*'
+            && boundary(i.checked_sub(1).and_then(|p| c.get(p)))
+            && c.get(i + 1).is_some_and(|x| !x.is_whitespace() && *x != '*')
+            && let Some(z) = c[i + 1..].iter().position(|x| *x == '*').map(|p| i + 1 + p).filter(|z| boundary(c.get(z + 1)))
         {
-            if let Some(z) = c[i + 1..].iter().position(|x| *x == '*').map(|p| i + 1 + p).filter(|z| boundary(c.get(z + 1))) {
-                out.push_str(&format!("**{}**", c[i + 1..z].iter().collect::<String>()));
-                i = z + 1;
-                continue;
-            }
+            out.push_str(&format!("**{}**", c[i + 1..z].iter().collect::<String>()));
+            i = z + 1;
+            continue;
         }
         out.push(c[i]);
         i += 1;

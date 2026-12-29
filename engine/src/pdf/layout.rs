@@ -44,6 +44,11 @@ impl Seg {
             && self.words.iter().any(|w| w.text.chars().any(char::is_alphanumeric))
     }
 
+    /// Diagrama hecho con caracteres de cuadro: pierde el sentido sin alinear.
+    fn drawn(&self) -> bool {
+        self.words.iter().flat_map(|w| w.text.chars()).any(|c| ('\u{2500}'..='\u{257F}').contains(&c))
+    }
+
     fn ocr(&self) -> bool {
         self.words[0].ocr
     }
@@ -350,7 +355,14 @@ fn gutter(lines: &[&Bbox]) -> Option<f32> {
         };
         let ((lb, lw), (rb, rw)) = (span(&left), span(&right));
         let shared = lb.y1.min(rb.y1) - lb.y0.max(rb.y0);
-        let prose = lw > 0.5 * lb.width() && rw > 0.5 * rb.width() && lw.min(rw) > 60.0;
+        // Una columna con muchos trozos cortos (fórmulas, diagramas) sigue
+        // siendo prosa si bastantes líneas la llenan; las de una tabla no.
+        let full = |v: &[&&Bbox], side: &Bbox| {
+            let n = v.iter().filter(|b| b.width() > 0.75 * side.width()).count();
+            side.width() > 150.0 && n >= 6 && n * 7 >= v.len()
+        };
+        let prose = lw > 0.5 * lb.width() && rw > 0.5 * rb.width() && lw.min(rw) > 60.0
+            || cross * 10 < lines.len() && full(&left, &lb) && full(&right, &rb);
         if shared < 0.4 * lb.height().min(rb.height()) || !prose {
             continue;
         }
@@ -420,7 +432,7 @@ fn paragraphs(items: Vec<Placed>, page: usize, out: &mut Vec<Piece>) {
                 continue;
             }
         };
-        let kind = if seg.all(|w| w.mono) {
+        let kind = if seg.all(|w| w.mono) || seg.drawn() {
             Kind::Code
         } else {
             match marker(&seg.plain()).map(|m| m.0) {
@@ -667,4 +679,33 @@ fn styled(lines: &[Seg], skip: usize) -> String {
         }
     }
     inline(&runs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(x0: f32, row: usize, width: f32) -> Bbox {
+        let y0 = 100.0 + row as f32 * 12.0;
+        Bbox { x0, y0, x1: x0 + width, y1: y0 + 10.0 }
+    }
+
+    #[test]
+    fn columns_with_diagrams_are_still_columns() {
+        // Cada columna: ocho líneas llenas y veinte trozos cortos.
+        let column = |x: f32| {
+            let full = (0..8).map(move |r| line(x, r, 260.0));
+            full.chain((8..18).flat_map(move |r| [line(x, r, 40.0), line(x + 60.0, r, 50.0)]))
+        };
+        let lines: Vec<Bbox> = column(30.0).chain(column(320.0)).collect();
+        let cut = gutter(&lines.iter().collect::<Vec<_>>()).expect("hay dos columnas");
+        assert!((290.0..320.0).contains(&cut), "{cut}");
+    }
+
+    #[test]
+    fn a_table_is_not_two_columns() {
+        let lines: Vec<Bbox> =
+            (0..20).flat_map(|r| [line(30.0, r, 60.0), line(200.0, r, 40.0), line(330.0, r, 50.0), line(500.0, r, 45.0)]).collect();
+        assert_eq!(gutter(&lines.iter().collect::<Vec<_>>()), None);
+    }
 }

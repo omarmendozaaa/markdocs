@@ -91,7 +91,7 @@ fn dropzone(ui: &mut Ui, narrow: bool, act: &mut Actions) {
             ui.add_space(4.0);
             line(
                 ui,
-                "PDF · DOCX · XLSX · PPTX · HTML · imágenes · CSV — las subcarpetas conservan su estructura",
+                "PDF, Office, HTML, imágenes y más, con sus subcarpetas",
                 13.0,
                 Weight::Regular,
                 p.text_2,
@@ -182,11 +182,11 @@ fn table(app: &mut App, ui: &mut Ui, narrow: bool, act: &mut Actions) {
         x -= w;
         (x, x + w)
     };
-    let action = col(if narrow { 64.0 } else { 84.0 });
-    let date = if narrow { None } else { Some(col(110.0)) };
+    let action = col(if narrow { 64.0 } else { 70.0 });
+    let date = if narrow { None } else { Some(col(100.0)) };
     let status = col(if narrow { 128.0 } else { 132.0 });
-    let pages = if narrow { None } else { Some(col(70.0)) };
-    let size = if narrow { None } else { Some(col(84.0)) };
+    let pages = if narrow { None } else { Some(col(52.0)) };
+    let size = if narrow { None } else { Some(col(72.0)) };
     let name = (rect.left() + 12.0 + if narrow { 40.0 } else { 44.0 }, x);
 
     let head = rect.with_max_y(rect.top() + 40.0);

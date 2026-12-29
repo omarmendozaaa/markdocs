@@ -80,6 +80,7 @@ fn output(app: &App, ui: &mut Ui, act: &mut Actions) {
 }
 
 /// Fila de 44 px con botón a la derecha; devuelve si se pulsó.
+#[allow(clippy::too_many_arguments)]
 fn flat(
     ui: &mut Ui,
     salt: &str,
