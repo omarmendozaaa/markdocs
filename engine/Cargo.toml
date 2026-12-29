@@ -1,0 +1,28 @@
+[package]
+name = "markdocs-engine"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Convierte PDF, Office, OpenDocument, HTML, EPUB e imágenes a Markdown. 100 % Rust, con OCR incluido."
+
+[dependencies]
+calamine = "0.41"
+chardetng = "1"
+csv = "1"
+encoding_rs = "0.8"
+hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "bmp", "webp", "gif"] }
+base64 = "0.22"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.13", default-features = false }
+siphasher = "1"
+rten = { version = "0.28", default-features = false, features = ["onnx_format", "contrib"] }
+rten-tensor = "0.28"
+roxmltree = "0.21"
+scraper = { version = "0.29", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
+

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Markdocs
+Comment=Convierte documentos a Markdown
+Exec=markdocs
+Icon=io.github.omarmendozaaa.markdocs
+Terminal=false
+Categories=Office;Utility;
+Keywords=markdown;pdf;docx;convertir;ocr;
+StartupWMClass=io.github.omarmendozaaa.markdocs

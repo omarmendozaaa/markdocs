@@ -1,0 +1,23 @@
+= Guía
+:toc:
+
+== Uso
+
+Texto *negrita* y https://a.com[sitio].
+
+* uno
+** dos
+. x
+. y
+
+----
+ls -la
+----
+
+|===
+|A |B
+
+|1 |2
+|===
+
+NOTE: Ojo.
