@@ -89,13 +89,7 @@ fn dropzone(ui: &mut Ui, narrow: bool, act: &mut Actions) {
         line(ui, "Arrastra archivos o carpetas aquí", 14.0, Weight::Semibold, p.text);
         if !narrow {
             ui.add_space(4.0);
-            line(
-                ui,
-                "PDF, Office, HTML, imágenes y más, con sus subcarpetas",
-                13.0,
-                Weight::Regular,
-                p.text_2,
-            );
+            line(ui, "PDF, Office, HTML, imágenes y más, con sus subcarpetas", 13.0, Weight::Regular, p.text_2);
         }
     });
 }
