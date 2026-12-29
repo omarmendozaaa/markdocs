@@ -1,0 +1,11 @@
+[workspace]
+members = ["app", "engine"]
+resolver = "3"
+
+# La inferencia y el render de PDF son inutilizables sin optimizar.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true

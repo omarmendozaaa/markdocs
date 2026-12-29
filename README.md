@@ -1,6 +1,6 @@
 # Markdocs
 
-Aplicación de escritorio para **Linux, macOS y Windows** que convierte tus documentos a **Markdown** sin que salgan de tu equipo. Usa [Docling](https://docling.ai/) como motor de conversión.
+Aplicación de escritorio para **Linux, macOS y Windows** que convierte tus documentos a **Markdown** sin que salgan de tu equipo. Es un programa nativo en Rust: un solo ejecutable, con el motor de conversión y el OCR dentro.
 
 ![Markdocs](docs/screenshot.png)
 
@@ -14,7 +14,7 @@ Aplicación de escritorio para **Linux, macOS y Windows** que convierte tus docu
 - **Imágenes** referenciadas como archivos, incrustadas en base64 u omitidas.
 - **Vista previa** del original junto al Markdown (renderizado o código), copiar al portapapeles y mostrar el archivo en su carpeta.
 - **Cola de conversión** con cancelación y reintento; tema claro y oscuro.
-- **Local**: después de la instalación inicial del motor, no necesita internet.
+- **Local**: no hay nada más que instalar y nunca necesita internet.
 
 ## Instalación
 
@@ -22,72 +22,72 @@ Descarga el paquete de tu sistema desde [Releases](https://github.com/omarmendoz
 
 | Sistema | Archivo | Notas |
 | --- | --- | --- |
-| Linux (x64) | `Markdocs-x.y.z-linux-x86_64.AppImage` | `chmod +x` y ejecútalo. También hay un `.tar.gz`. |
+| Linux (x64) | `Markdocs-x.y.z-linux-x86_64.AppImage` | `chmod +x` y ejecútalo. También hay un `.tar.gz`. Requiere glibc 2.35 o posterior (Ubuntu 22.04+). |
 | macOS (Apple Silicon) | `Markdocs-x.y.z-mac-arm64.dmg` | Ver nota sobre apps sin firmar. |
 | macOS (Intel) | `Markdocs-x.y.z-mac-x64.dmg` | Ver nota sobre apps sin firmar. |
-| Windows 10/11 (x64) | `Markdocs-x.y.z-win-x64.exe` | SmartScreen: «Más información» → «Ejecutar de todas formas». |
+| Windows 10/11 (x64) | `Markdocs-x.y.z-win-x64.exe` | Se instala solo para tu usuario. SmartScreen: «Más información» → «Ejecutar de todas formas». |
 
 Los paquetes **no están firmados**. En macOS, tras copiar la app a Aplicaciones, quita la cuarentena con `xattr -cr /Applications/Markdocs.app` (o clic derecho → Abrir).
 
-En el primer inicio, Markdocs ofrece **instalar el motor Docling**. Descarga Python, Docling y los modelos (≈ 2 GB) en la carpeta de datos de la app; tarda varios minutos y solo se hace una vez. Necesitas unos 3 GB de espacio libre.
+### Si vienes de la versión 0.x
+
+Tu biblioteca, carpetas y ajustes se conservan. El motor anterior (Python y Docling, unos 2 GB) ya no se usa: **Ajustes → Eliminar motor antiguo** libera ese espacio.
 
 ## Cómo funciona
 
 ```
-Electron (main) ──── IPC ──── React (renderer)
-      │
-      ├── library.json        carpetas, archivos y ajustes
-      └── engine/worker.py    proceso Python persistente con Docling
-              ▲  JSON por línea (stdin/stdout)
+app/      Interfaz nativa (egui) · biblioteca · cola de conversión
+  │
+  └── engine/   Motor: lee cada formato, reconstruye la estructura y escribe Markdown
+                (crate independiente, también utilizable desde la terminal)
 ```
 
-- El motor vive en la carpeta de datos de la app (`~/.config/Markdocs/engine` en Linux, `~/Library/Application Support/Markdocs/engine` en macOS, `%APPDATA%\Markdocs\engine` en Windows): un entorno virtual creado con [uv](https://docs.astral.sh/uv/) (incluido en cada paquete), con su propio Python y los modelos. No modifica el Python del sistema. Para desinstalarlo basta borrar esa carpeta.
-- El worker mantiene los modelos cargados entre conversiones, por lo que solo el primer archivo paga el coste de carga.
+- El motor lee los PDF directamente; solo pasa por OCR las páginas o imágenes sin texto. Un PDF digital tarda décimas de segundo y una página escaneada, unos segundos.
 - Las carpetas de Markdocs son listas de archivos: quitar un archivo o una carpeta en la app **nunca borra nada del disco**.
 - Por defecto los `.md` se guardan en `Documentos/Markdocs/<carpeta>`; se puede cambiar por carpeta o guardar junto a cada original.
+- La biblioteca y los ajustes están en `library.json`, dentro de `~/.config/Markdocs` (Linux), `~/Library/Application Support/Markdocs` (macOS) o `%APPDATA%\Markdocs` (Windows). La variable `MARKDOCS_USER_DATA` permite usar otra carpeta.
 
 ## Desarrollo
 
-Necesitas Node.js 22+ y [uv](https://docs.astral.sh/uv/) en el `PATH` (en desarrollo se usa el `uv` del sistema). El desarrollo es igual en los tres sistemas.
+Solo hace falta [Rust](https://rustup.rs/) 1.95 o posterior. Es igual en los tres sistemas.
 
 ```bash
-npm install
-npm run dev          # app con recarga en caliente
-npm run typecheck
-npm run build        # compila a out/
+cargo run                                      # la app
+cargo run -p markdocs-engine -- documento.pdf  # el motor, desde la terminal
+cargo test --workspace                         # motor e interfaz, sin abrir ventanas
 ```
 
-Prueba de extremo a extremo (instala el motor real y convierte los documentos que pongas en `.e2e/samples/`):
+`MARKDOCS_SHOTS=<carpeta> cargo test -p markdocs` guarda además capturas de cada pantalla.
+
+Generar el paquete de tu sistema, en `dist/`:
 
 ```bash
-npm run build && npm run e2e
+cargo build --release -p markdocs --target <target>
+packaging/linux.sh <target>     # AppImage y tar.gz
+packaging/macos.sh <target>     # dmg
+makensis -DVERSION=x.y.z "-DBINARY=..\target\<target>\release\markdocs.exe" packaging/windows.nsi
 ```
 
-Generar el paquete de tu sistema:
-
-```bash
-node scripts/fetch-uv.mjs       # descarga uv para esta plataforma a resources/bin
-npm run dist                    # dist/Markdocs-x.y.z-<so>-<arq>.<ext>
-```
-
-Cada push a `main` compila los paquetes de Linux, macOS (Apple Silicon e Intel) y Windows en GitHub Actions; una etiqueta `v*` los publica además en un Release.
+Cada push a `main` prueba y compila los paquetes de Linux, macOS (Apple Silicon e Intel) y Windows en GitHub Actions; una etiqueta `v*` los publica además en un Release.
 
 ### Estructura
 
 | Ruta | Contenido |
 | --- | --- |
-| `src/main` | Proceso principal: biblioteca, cola, instalación del motor, IPC |
-| `src/preload` | Puente seguro (`window.api`) |
-| `src/renderer` | Interfaz React |
-| `src/shared` | Tipos compartidos |
-| `engine/worker.py` | Worker de Docling |
+| `app/src/ui` | Pantallas y paneles |
+| `app/src/library.rs`, `queue.rs` | Biblioteca y cola |
+| `app/src/mdview.rs`, `pages.rs` | Visores de Markdown y de PDF |
+| `engine` | [Motor de conversión](engine/README.md), listo para moverse a su propio repositorio |
+| `packaging` | Instaladores de cada sistema |
 
 ## Limitaciones conocidas
 
-- El progreso es por etapas (cargar modelos, analizar, escribir); Docling no informa del avance página a página.
+- La estructura de los PDF (columnas, títulos, tablas) se deduce con reglas, no con los modelos neuronales que usaba Docling. En documentos corrientes funciona bien y es mucho más rápido; en maquetaciones irregulares o tablas complejas sin bordes puede equivocarse más.
+- El OCR cubre los idiomas de alfabeto latino y el chino, pero no reconoce el signo «¡».
+- No se extraen gráficos ni SmartArt de los documentos de Office.
 - Los PDF protegidos con contraseña no se pueden convertir.
-- El motor se instala con PyTorch para CPU en Linux y Windows (sin aceleración por GPU).
+- En Linux con Wayland la app usa XWayland, porque la biblioteca de ventanas aún no admite arrastrar archivos en Wayland. `MARKDOCS_WAYLAND=1` fuerza Wayland nativo, sin arrastrar y soltar.
 
 ## Licencia
 
-[MIT](LICENSE). Markdocs es un proyecto independiente, no afiliado al proyecto Docling. Docling se distribuye bajo licencia MIT; los modelos que descarga tienen sus propias licencias.
+[MIT](LICENSE). Los modelos de OCR y las fuentes tienen sus propias licencias: ver [THIRD-PARTY.md](THIRD-PARTY.md).
