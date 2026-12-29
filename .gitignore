@@ -1,7 +1,3 @@
-node_modules/
-out/
+target/
 dist/
-resources/bin/uv*
 *.log
-.e2e/
-__pycache__/
